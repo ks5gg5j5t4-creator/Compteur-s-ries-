@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mes Séries">
+<title>Compteur de Séries</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #000;
+  color: #fff;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 10px) 12px
+           calc(env(safe-area-inset-bottom) + 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* FOND VERT PROGRESSIF */
+#remplissage {
+  position: fixed;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 0%;
+  background: #30d158;
+  pointer-events: none;
+}
+
+/* HORLOGE CENTRÉE */
+#horloge {
+  align-self: center;
+  width: fit-content;
+  font-size: 68px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  line-height: 1.05;
+  padding: 6px 22px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.35);
+  color: white;
+}
+
+/* ZONE CENTRALE */
+.zone-centrale {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  gap: 22px;
+}
+
+/* COMPTEUR ET CHRONO */
+.infos-centre {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 10px;
+  border-radius: 22px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.valeur-serie {
+  font-size: clamp(104px, 31vw, 148px);
+  font-weight: 800;
+  line-height: 1.05;
+  color: white;
+}
+
+.separateur {
+  width: 90px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.6);
+  margin: 16px 0;
+}
+
+.chrono {
+  font-size: clamp(68px, 21vw, 100px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #30d158;
+  line-height: 1.1;
+}
+
+.chrono.en-cours {
+  color: #ff9f0a;
+}
+
+/* BOUTONS DE DURÉE HORIZONTAUX */
+.selecteur-duree {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  width: 100%;
+  gap: 12px;
+}
+
+.btn-duree {
+  flex: 1;
+  min-width: 0;
+  height: 70px;
+  padding: 0 4px;
+  background: rgba(28, 28, 30, 0.35);
+  color: white;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 14px;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-duree.actif {
+  background: rgba(10, 132, 255, 0.25);
+  border-color: #0a84ff;
+  color: white;
+}
+
+.sous-texte-btn {
+  font-size: 11px;
+  font-weight: 500;
+  color: #ddd;
+  margin-top: 3px;
+}
+
+/* BOUTONS DU BAS */
+.boutons {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  gap: 12px;
+}
+
+.btn-principal {
+  width: 100%;
+  padding: 20px;
+  font-size: 21px;
+  font-weight: bold;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+#btn-action {
+  background: rgba(10, 132, 255, 0.35);
+  color: white;
+  border: 2px solid #0a84ff;
+}
+
+#btn-action:active {
+  background: rgba(10, 132, 255, 0.55);
+}
+
+#btn-reset {
+  background: rgba(28, 28, 30, 0.35);
+  color: white;
+  font-size: 16px;
+  padding: 14px;
+  border: 2px solid rgba(255, 69, 58, 0.8);
+}
+
+button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+
+/* ADAPTATION AUX PETITS ÉCRANS */
+@media (max-height: 650px) {
+  #horloge {
+    font-size: 50px;
+  }
+
+  .zone-centrale {
+    gap: 10px;
+  }
+
+  .infos-centre {
+    padding: 10px;
+  }
+
+  .valeur-serie {
+    font-size: 86px;
+  }
+
+  .chrono {
+    font-size: 60px;
+  }
+
+  .separateur {
+    margin: 8px 0;
+  }
+
+  .btn-duree {
+    height: 54px;
+  }
+
+  .btn-principal {
+    padding: 12px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- FOND VERT -->
+<div id="remplissage"></div>
+
+<!-- HORLOGE -->
+<div id="horloge">--:--</div>
+
+<!-- ZONE CENTRALE -->
+<div class="zone-centrale">
+
+  <div class="infos-centre">
+    <div class="valeur-serie" id="affichage-series">0</div>
+    <div class="separateur"></div>
+    <div class="chrono" id="affichage-chrono">PRÊT</div>
+  </div>
+
+  <!-- DURÉES SOUS LE CHRONO -->
+  <div class="selecteur-duree">
+    <button class="btn-duree" id="btn-60"
+            onclick="choisirDuree(60, 'btn-60')">
+      1:00
+    </button>
+
+    <button class="btn-duree actif" id="btn-90"
+            onclick="choisirDuree(90, 'btn-90')">
+      1:30
+    </button>
+
+    <button class="btn-duree" id="btn-perso"
+            onclick="gererBoutonPerso()">
+      <span id="texte-perso">2:00</span>
+      <span class="sous-texte-btn">Réglable</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- BOUTONS D'ACTION -->
+<div class="boutons">
+  <button class="btn-principal" id="btn-action"
+          onclick="validerSerie()">
+    +1 Série &amp; Lancer Repos
+  </button>
+
+  <button class="btn-principal" id="btn-reset"
+          onclick="reinitialiser()">
+    Réinitialiser la séance
+  </button>
+</div>
+
+<script>
+let series = 0;
+let dureeSelectionnee = 90;
+let dureePerso = 120;
+
+try {
+  const valeur = Number(localStorage.getItem('dureePerso'));
+
+  if (Number.isInteger(valeur) &&
+      valeur > 0 &&
+      valeur <= 86400) {
+    dureePerso = valeur;
+  }
+} catch (e) {}
+
+let timer = null;
+let wakeLock = null;
+let doubleBipJoue = false;
+let audioCtx = null;
+let audioMaster = null;
+let finChrono = 0;
+let dureeTotale = 90;
+
+const affichage = document.getElementById('affichage-chrono');
+const remplissage = document.getElementById('remplissage');
+
+/* FORMATAGE */
+function formaterTemps(secondes) {
+  secondes = Math.max(0, Math.ceil(secondes));
+
+  const min = Math.floor(secondes / 60);
+  const sec = secondes % 60;
+
+  return min + ':' + String(sec).padStart(2, '0');
+}
+
+document.getElementById('texte-perso').textContent =
+  formaterTemps(dureePerso);
+
+/* HORLOGE */
+function mettreAJourHorloge() {
+  const maintenant = new Date();
+
+  document.getElementById('horloge').textContent =
+    String(maintenant.getHours()).padStart(2, '0') + ':' +
+    String(maintenant.getMinutes()).padStart(2, '0');
+}
+
+setInterval(mettreAJourHorloge, 1000);
+mettreAJourHorloge();
+
+/* DURÉES */
+function choisirDuree(secondes, idBouton) {
+  dureeSelectionnee = secondes;
+
+  document.querySelectorAll('.btn-duree').forEach(btn => {
+    btn.classList.remove('actif');
+  });
+
+  document.getElementById(idBouton).classList.add('actif');
+}
+
+function gererBoutonPerso() {
+  const btn = document.getElementById('btn-perso');
+
+  if (btn.classList.contains('actif')) {
+    const saisie = prompt(
+      'Temps de repos en secondes :',
+      dureePerso
+    );
+
+    if (saisie !== null) {
+      const valeur = Number(saisie.trim());
+
+      if (!Number.isInteger(valeur) ||
+          valeur < 1 ||
+          valeur > 86400) {
+        alert('Entre un nombre entier de 1 à 86400 secondes.');
+        return;
+      }
+
+      dureePerso = valeur;
+
+      try {
+        localStorage.setItem('dureePerso', dureePerso);
+      } catch (e) {}
+
+      document.getElementById('texte-perso').textContent =
+        formaterTemps(dureePerso);
+    }
+  }
+
+  choisirDuree(dureePerso, 'btn-perso');
+}
+
+/* AUDIO PUISSANT ET PROPRE (SANS GRÉSILLEMENT NI SATURATION) */
+function preparerAudio() {
+  try {
+    if (!audioCtx) {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -6;
+      compressor.knee.value = 6;
+      compressor.ratio.value = 12;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.1;
+
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.value = 1.0;
+
+      compressor.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+      audioMaster = compressor;
+    }
+
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  } catch (e) {}
+}
+
+function jouerBipPropre(frequence, duree, delai = 0) {
+  try {
+    if (!audioCtx || !audioMaster) return;
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+
+    const debut = audioCtx.currentTime + delai;
+
+    const oscFond = audioCtx.createOscillator();
+    const oscHarm = audioCtx.createOscillator();
+    const gainFond = audioCtx.createGain();
+    const gainHarm = audioCtx.createGain();
+    const env = audioCtx.createGain();
+
+    oscFond.type = 'sine';
+    oscFond.frequency.setValueAtTime(frequence, debut);
+
+    oscHarm.type = 'triangle';
+    oscHarm.frequency.setValueAtTime(frequence, debut);
+
+    gainFond.gain.value = 0.85;
+    gainHarm.gain.value = 0.15;
+
+    env.gain.setValueAtTime(0.0001, debut);
+    env.gain.linearRampToValueAtTime(0.95, debut + 0.018);
+    env.gain.setValueAtTime(0.9, debut + Math.max(0.025, duree - 0.045));
+    env.gain.exponentialRampToValueAtTime(0.0001, debut + duree);
+
+    oscFond.connect(gainFond);
+    oscHarm.connect(gainHarm);
+    gainFond.connect(env);
+    gainHarm.connect(env);
+    env.connect(audioMaster);
+
+    oscFond.start(debut);
+    oscHarm.start(debut);
+    oscFond.stop(debut + duree + 0.02);
+    oscHarm.stop(debut + duree + 0.02);
+  } catch (e) {}
+}
+
+function jouerDoubleBipAlerte() {
+  jouerBipPropre(1046, 0.16, 0.00);
+  jouerBipPropre(1046, 0.16, 0.24);
+  if (navigator.vibrate) {
+    navigator.vibrate([120, 80, 120]);
+  }
+}
+
+function jouerBipFin() {
+  jouerBipPropre(2093, 0.65, 0.00);
+  if (navigator.vibrate) {
+    navigator.vibrate([450]);
+  }
+}
+
+/* ÉCRAN ALLUMÉ (WAKE LOCK NATIF UNIQUEMENT — NE PERTURBE PAS LA MUSIQUE) */
+async function garderEcranAllume() {
+  try {
+    if ('wakeLock' in navigator &&
+        (!wakeLock || wakeLock.released)) {
+      wakeLock = await navigator.wakeLock.request('screen');
+    }
+  } catch (e) {}
+}
+
+function libererEcran() {
+  if (wakeLock) {
+    const verrou = wakeLock;
+    wakeLock = null;
+    verrou.release().catch(() => {});
+  }
+}
+
+/* VALIDATION D'UNE SÉRIE */
+function validerSerie() {
+  preparerAudio();
+
+  series++;
+
+  document.getElementById('affichage-series').textContent =
+    series;
+
+  lancerChrono();
+}
+
+/* LANCEMENT DU CHRONO */
+function lancerChrono() {
+  clearInterval(timer);
+
+  garderEcranAllume();
+  doubleBipJoue = false;
+
+  dureeTotale = dureeSelectionnee;
+  finChrono = Date.now() + dureeTotale * 1000;
+
+  affichage.classList.add('en-cours');
+  affichage.textContent = formaterTemps(dureeTotale);
+
+  remplissage.style.height = '0%';
+
+  timer = setInterval(actualiserChrono, 100);
+}
+
+/* PROGRESSION */
+function actualiserChrono() {
+  const msRestantes = Math.max(0, finChrono - Date.now());
+  const secRestantes = Math.ceil(msRestantes / 1000);
+
+  const progression =
+    100 * (1 - msRestantes / (dureeTotale * 1000));
+
+  remplissage.style.height =
+    Math.min(100, Math.max(0, progression)) + '%';
+
+  if (msRestantes > 0) {
+    affichage.textContent = formaterTemps(secRestantes);
+
+    if (secRestantes <= 5 &&
+        !doubleBipJoue &&
+        dureeTotale > 5) {
+      jouerDoubleBipAlerte();
+      doubleBipJoue = true;
+    }
+  } else {
+    clearInterval(timer);
+    timer = null;
+
+    affichage.classList.remove('en-cours');
+    affichage.textContent = 'GO !';
+
+    remplissage.style.height = '100%';
+
+    jouerBipFin();
+    libererEcran();
+  }
+}
+
+/* RÉINITIALISATION */
+function reinitialiser() {
+  clearInterval(timer);
+  timer = null;
+  finChrono = 0;
+  series = 0;
+
+  document.getElementById('affichage-series').textContent =
+    '0';
+
+  affichage.classList.remove('en-cours');
+  affichage.textContent = 'PRÊT';
+
+  remplissage.style.height = '0%';
+
+  libererEcran();
+}
+
+/* RETOUR À L'APPLICATION */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    if (timer !== null) {
+      actualiserChrono();
+
+      if (timer !== null) {
+        garderEcranAllume();
+      }
+    }
+
+    mettreAJourHorloge();
+  }
+});
+</script>
+
+</body>
+</html>
